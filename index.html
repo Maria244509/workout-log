@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Workout Log">
+<title>Workout Log</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --c1:#4d2871;--c2:#7f4d9f;--c3:#b57edc;--c4:#d4b6d7;--c5:#ede0f0;--c6:#f7f0fa;
+  --td:#3a1f56;--tm:#6b3d8a;--ts:#9a72b0;--tp:#c4a8d0;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --sans:'DM Sans',sans-serif;
+}
+body{background:var(--c6);font-family:var(--sans);-webkit-tap-highlight-color:transparent}
+.app{max-width:390px;margin:0 auto;background:var(--c6);min-height:100vh;display:flex;flex-direction:column}
+.screen{display:none;flex:1;flex-direction:column}
+.screen.active{display:flex}
+
+.header{padding:22px 20px 18px;background:#fff;border-bottom:0.5px solid var(--c5)}
+.header h1{font-family:var(--serif);font-size:28px;font-weight:400;font-style:italic;color:var(--c1)}
+
+.streak-bar{display:flex;gap:8px;padding:14px 16px;background:#fff;border-bottom:0.5px solid var(--c5)}
+.chip{flex:1;background:var(--c6);border-radius:12px;padding:10px;text-align:center;border:0.5px solid var(--c5)}
+.chip .val{font-size:18px;font-weight:500;color:var(--c1);line-height:1.2}
+.chip .lbl{font-size:10px;color:var(--ts);margin-top:2px;text-transform:uppercase;letter-spacing:0.5px}
+
+.cal-wrap{background:#fff;margin:14px 14px 0;border-radius:20px;border:0.5px solid var(--c5);padding:16px}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cal-nav span{font-family:var(--serif);font-size:18px;font-style:italic;color:var(--td)}
+.cal-nav button{background:var(--c6);border:0.5px solid var(--c5);cursor:pointer;color:var(--c2);font-size:13px;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.cal-nav button:hover{background:var(--c5)}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:6px}
+.cal-days span{font-size:10px;color:var(--tp);letter-spacing:0.3px}
+.cal-cells{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:13px;cursor:pointer;border:none;background:none;color:var(--tm)}
+.cal-cell:hover{background:var(--c6)}
+.cal-cell.has-log{background:var(--c2);color:#fff;font-weight:500}
+.cal-cell.has-log:hover{background:var(--c3)}
+.cal-cell.today{border:1.5px solid var(--c3)}
+.cal-cell.today.has-log{border:1.5px solid var(--c4)}
+.cal-cell.other-month{color:var(--c4)}
+.cal-cell.empty{cursor:default}
+
+.section-label{font-family:var(--serif);font-size:15px;font-style:italic;color:var(--ts);padding:16px 18px 8px}
+.cat-btns{display:flex;flex-direction:column;gap:8px;padding:0 14px 20px}
+.cat-btn{padding:14px 18px;border-radius:18px;border:0.5px solid var(--c5);background:#fff;cursor:pointer;display:flex;align-items:center;gap:14px;text-align:left}
+.cat-btn:hover{background:var(--c6);border-color:var(--c4)}
+.fruit-icon{width:44px;height:44px;border-radius:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.push-ic{background:var(--c2)}.pull-ic{background:var(--c3)}.hip-ic{background:var(--c4)}
+.cat-info{flex:1}
+.cat-label{font-family:var(--serif);font-size:18px;font-weight:400;color:var(--td)}
+.cat-sub{font-size:11px;color:var(--ts);margin-top:2px}
+.cat-count{font-size:11px;color:var(--tp);margin-top:1px}
+.arrow-ic{color:var(--tp);font-size:14px}
+
+.train-header{padding:16px 18px;display:flex;align-items:center;gap:10px;background:#fff;border-bottom:0.5px solid var(--c5)}
+.back-btn{background:none;border:none;cursor:pointer;color:var(--c2);padding:4px 8px 4px 0;display:flex;align-items:center;gap:4px;font-size:14px;font-family:var(--sans)}
+.screen-title{font-family:var(--serif);font-size:20px;font-style:italic;color:var(--td);flex:1}
+.cat-pill{font-size:11px;padding:4px 12px;border-radius:20px;font-weight:500;font-family:var(--sans)}
+.push-tag{background:var(--c2);color:#fff}.pull-tag{background:var(--c3);color:var(--td)}.hip-tag{background:var(--c4);color:var(--td)}
+
+.exercise-list{flex:1;overflow-y:auto;padding:10px 14px 110px;background:var(--c6)}
+.ex-card{margin-bottom:8px;border:0.5px solid var(--c5);border-radius:18px;overflow:hidden;background:#fff}
+.ex-header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.ex-header:hover{background:var(--c6)}
+.ex-name{font-family:var(--serif);font-size:17px;color:var(--td)}
+.ex-prev{font-size:11px;color:var(--ts);margin-top:2px}
+.ex-body{padding:14px 16px;display:none;border-top:0.5px solid var(--c5);background:var(--c6)}
+.ex-body.open{display:block}
+.input-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.input-group label{font-size:10px;color:var(--ts);display:block;margin-bottom:5px;letter-spacing:0.5px;text-transform:uppercase}
+.input-group input{width:100%;padding:10px 4px;border:0.5px solid var(--c4);border-radius:10px;font-size:17px;text-align:center;background:#fff;color:var(--td);font-family:var(--sans)}
+.input-group input:focus{outline:none;border-color:var(--c2)}
+.rm-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0 2px;border-top:0.5px solid var(--c4);margin-top:4px}
+.rm-label{font-size:11px;color:var(--ts);text-transform:uppercase;letter-spacing:0.5px}
+.rm-val{font-size:15px;font-weight:500;color:var(--tm)}
+.pr-badge{display:none;background:var(--c2);color:#fff;font-size:11px;padding:4px 12px;border-radius:20px;font-weight:500;animation:pop 0.5s ease}
+.pr-badge.show{display:inline-block}
+@keyframes pop{0%{transform:scale(0.7);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+
+.save-area{padding:14px 14px 36px;background:#fff;border-top:0.5px solid var(--c5)}
+.save-btn{width:100%;padding:16px;background:var(--c1);color:#fff;border:none;border-radius:16px;font-size:15px;font-weight:500;cursor:pointer;font-family:var(--sans)}
+.save-btn:hover{background:var(--c2)}
+.save-btn:active{transform:scale(0.98)}
+
+.day-detail{padding:16px;flex:1;background:var(--c6)}
+.day-title{font-family:var(--serif);font-size:19px;font-style:italic;color:var(--td);margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.day-ex-item{padding:14px 16px;margin-bottom:8px;background:#fff;border-radius:14px;border:0.5px solid var(--c5)}
+.day-ex-name{font-family:var(--serif);font-size:17px;color:var(--td)}
+.day-ex-sets{font-size:12px;color:var(--ts);margin-top:4px}
+.rest-label{text-align:center;padding:40px 24px;color:var(--tp);font-family:var(--serif);font-size:17px;font-style:italic}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="s-home" class="screen active">
+    <div class="header"><h1>Workout Log</h1></div>
+    <div class="streak-bar">
+      <div class="chip"><div class="val" id="stat-month">0</div><div class="lbl">This month</div></div>
+      <div class="chip"><div class="val" id="stat-total">0</div><div class="lbl">Total</div></div>
+      <div class="chip"><div class="val" id="stat-cost">💸</div><div class="lbl">Per session</div></div>
+    </div>
+    <div class="cal-wrap">
+      <div class="cal-nav">
+        <button onclick="changeMonth(-1)" aria-label="Previous month"><i class="ti ti-chevron-left"></i></button>
+        <span id="cal-title"></span>
+        <button onclick="changeMonth(1)" aria-label="Next month"><i class="ti ti-chevron-right"></i></button>
+      </div>
+      <div class="cal-days"><span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span></div>
+      <div class="cal-cells" id="cal-cells"></div>
+    </div>
+    <div class="section-label">Today's session</div>
+    <div class="cat-btns">
+      <button class="cat-btn" onclick="goTrain('Push')">
+        <div class="fruit-icon push-ic">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <path d="M12 14 Q12 9 16 7" stroke="#CECBF6" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <path d="M20 14 Q20 9 16 7" stroke="#CECBF6" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+            <path d="M16 7 Q19.5 4 21.5 7 Q19 9 16 7Z" fill="#AFA9EC"/>
+            <circle cx="12" cy="20" r="6" fill="#EEEDFE"/>
+            <circle cx="20" cy="20" r="6" fill="#C9C4F0"/>
+            <circle cx="10" cy="17.5" r="1.8" fill="#fff" opacity="0.4"/>
+            <circle cx="18" cy="17.5" r="1.8" fill="#fff" opacity="0.3"/>
+          </svg>
+        </div>
+        <div class="cat-info"><div class="cat-label">Push</div><div class="cat-sub">Shoulder · Chest · Raises</div><div class="cat-count">5 exercises</div></div>
+        <i class="ti ti-chevron-right arrow-ic"></i>
+      </button>
+      <button class="cat-btn" onclick="goTrain('Pull')">
+        <div class="fruit-icon pull-ic">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <path d="M16 9 Q14 5 11 6 Q13 8 14 10" fill="#EEEDFE" opacity="0.9"/>
+            <path d="M16 9 Q18 5 21 6 Q19 8 18 10" fill="#EEEDFE" opacity="0.9"/>
+            <path d="M16 9 Q16 4 16 4 Q16 4 16 9" stroke="#EEEDFE" stroke-width="1.3" stroke-linecap="round" fill="none" opacity="0.8"/>
+            <path d="M9 13 C7 16 8 21 11 24 C13 26 16 27 16 27 C16 27 19 26 21 24 C24 21 25 16 23 13 C21 10 19 9 16 9 C13 9 11 10 9 13Z" fill="#fff" opacity="0.88"/>
+            <ellipse cx="13" cy="17" rx="0.8" ry="1" fill="#EEEDFE" opacity="0.85"/>
+            <ellipse cx="16" cy="15" rx="0.8" ry="1" fill="#EEEDFE" opacity="0.85"/>
+            <ellipse cx="19" cy="17" rx="0.8" ry="1" fill="#EEEDFE" opacity="0.85"/>
+            <ellipse cx="13.5" cy="21" rx="0.8" ry="1" fill="#EEEDFE" opacity="0.85"/>
+            <ellipse cx="18.5" cy="21" rx="0.8" ry="1" fill="#EEEDFE" opacity="0.85"/>
+          </svg>
+        </div>
+        <div class="cat-info"><div class="cat-label">Pull</div><div class="cat-sub">Row · Lat pull · Chinning</div><div class="cat-count">8 exercises</div></div>
+        <i class="ti ti-chevron-right arrow-ic"></i>
+      </button>
+      <button class="cat-btn" onclick="goTrain('Hip')">
+        <div class="fruit-icon hip-ic">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <path d="M16 7 C10 7 5 11 5 17.5 C5 23 9.5 28 16 28 C22.5 28 27 23 27 17.5 C27 11 22 7 16 7Z" fill="#fff" opacity="0.88"/>
+            <path d="M13 8.5 Q16 6 19 8.5" stroke="#c4a8d0" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+            <path d="M16 7.5 Q15.5 17 16 28" stroke="#c4a8d0" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.7"/>
+            <path d="M9 26.5 Q6 29 5 26 Q7.5 24 9 26.5Z" fill="#9a72b0" opacity="0.65"/>
+          </svg>
+        </div>
+        <div class="cat-info"><div class="cat-label">Hip & Legs</div><div class="cat-sub">Squat · Hip thrust · RDL</div><div class="cat-count">8 exercises</div></div>
+        <i class="ti ti-chevron-right arrow-ic"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="s-train" class="screen">
+    <div class="train-header">
+      <button class="back-btn" onclick="goHome()"><i class="ti ti-chevron-left"></i> Back</button>
+      <span class="screen-title" id="train-title"></span>
+      <span class="cat-pill" id="train-tag"></span>
+    </div>
+    <div class="exercise-list" id="exercise-list"></div>
+    <div class="save-area">
+      <button class="save-btn" onclick="saveWorkout()"><i class="ti ti-device-floppy" style="font-size:16px;vertical-align:-2px;margin-right:6px"></i>Save workout</button>
+    </div>
+  </div>
+
+  <div id="s-day" class="screen">
+    <div class="train-header">
+      <button class="back-btn" onclick="goHome()"><i class="ti ti-chevron-left"></i> Back</button>
+      <span class="screen-title">Session detail</span>
+    </div>
+    <div class="day-detail" id="day-detail"></div>
+  </div>
+</div>
+
+<script>
+const MONTHLY_FEE=9000;
+const EX={
+  Push:[{n:'Shoulder press'},{n:'Pectoral fly'},{n:'Chest press'},{n:'Side raise'},{n:'Front raise'}],
+  Pull:[{n:'Dumbbell row'},{n:'Seated row'},{n:'Lat pulldown'},{n:'Chin-up'},{n:'Pulley row'},{n:'Deadlift'},{n:'Back extension'},{n:'Cable'}],
+  Hip:[{n:'Romanian deadlift'},{n:'Hip abduction'},{n:'Hip thrust'},{n:'Bulgarian squat'},{n:'Squat'},{n:'Cable'},{n:'Leg press'},{n:'Leg curl'}]
+};
+let curMonth,curYear,curCat;
+const T=new Date();
+function loadLogs(){try{return JSON.parse(localStorage.getItem('wl5')||'{}')}catch{return {}}}
+function saveLogs(l){localStorage.setItem('wl5',JSON.stringify(l))}
+function dkey(y,m,d){return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`}
+function tkey(){return dkey(T.getFullYear(),T.getMonth(),T.getDate())}
+function calcRM(w,r){if(!w||!r)return null;return Math.round(w*(1+r/30))}
+function getPR(name){
+  const logs=loadLogs();let best=0;
+  Object.values(logs).forEach(day=>(day.exercises||[]).forEach(ex=>{
+    if(ex.name===name)(ex.sets||[]).forEach(s=>{const v=(parseFloat(s.w)||0)*(parseInt(s.r)||0);if(v>best)best=v;});
+  }));
+  return best;
+}
+function getLastRec(name){
+  const logs=loadLogs();const keys=Object.keys(logs).sort().reverse();const tk=tkey();
+  for(const k of keys){
+    if(k===tk)continue;
+    const ex=(logs[k].exercises||[]).find(e=>e.name===name);
+    if(ex&&ex.sets&&ex.sets.length){const s=ex.sets[0];return `Last: ${s.w||'-'}kg × ${s.r||'-'}rep × ${ex.sets.length}set`;}
+  }
+  return 'First time!';
+}
+function calcStats(){
+  const logs=loadLogs();const keys=Object.keys(logs);
+  const ym=`${T.getFullYear()}-${String(T.getMonth()+1).padStart(2,'0')}`;
+  const monthCount=keys.filter(k=>k.startsWith(ym)).length;
+  document.getElementById('stat-month').textContent=monthCount;
+  document.getElementById('stat-total').textContent=keys.length;
+  const costEl=document.getElementById('stat-cost');
+  costEl.textContent=monthCount===0?'💸':Math.round(MONTHLY_FEE/monthCount).toLocaleString();
+}
+function renderCal(){
+  const logs=loadLogs();
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-title').textContent=`${months[curMonth]} ${curYear}`;
+  const cells=document.getElementById('cal-cells');cells.innerHTML='';
+  const first=new Date(curYear,curMonth,1).getDay();
+  const dim=new Date(curYear,curMonth+1,0).getDate();
+  for(let i=0;i<first;i++){const d=document.createElement('button');d.className='cal-cell empty';cells.appendChild(d);}
+  for(let d=1;d<=dim;d++){
+    const btn=document.createElement('button');
+    const k=dkey(curYear,curMonth,d);
+    const isToday=d===T.getDate()&&curMonth===T.getMonth()&&curYear===T.getFullYear();
+    const hasLog=logs[k]&&(logs[k].exercises||[]).length>0;
+    btn.className='cal-cell'+(hasLog?' has-log':'')+(isToday?' today':'');
+    btn.textContent=d;
+    btn.addEventListener('click',()=>showDay(curYear,curMonth,d));
+    cells.appendChild(btn);
+  }
+  calcStats();
+}
+function changeMonth(d){
+  curMonth+=d;
+  if(curMonth>11){curMonth=0;curYear++;}
+  if(curMonth<0){curMonth=11;curYear--;}
+  renderCal();
+}
+function goTrain(cat){
+  curCat=cat;
+  const labels={Push:'Push session',Pull:'Pull session',Hip:'Hip & Legs'};
+  document.getElementById('train-title').textContent=labels[cat];
+  const tag=document.getElementById('train-tag');
+  tag.textContent=cat;tag.className='cat-pill '+cat.toLowerCase()+'-tag';
+  const list=document.getElementById('exercise-list');
+  list.innerHTML=EX[cat].map((ex,i)=>`
+    <div class="ex-card">
+      <div class="ex-header" onclick="toggleEx(${i})">
+        <div><div class="ex-name">${ex.n}</div><div class="ex-prev">${getLastRec(ex.n)}</div></div>
+        <i class="ti ti-chevron-down" id="chev-${i}" style="font-size:16px;color:var(--tp);transition:transform 0.2s"></i>
+      </div>
+      <div class="ex-body" id="exb-${i}">
+        <div class="input-row">
+          <div class="input-group"><label>Weight kg</label><input type="number" inputmode="decimal" step="0.5" placeholder="0" id="w-${i}" oninput="updRM(${i})"></div>
+          <div class="input-group"><label>Reps</label><input type="number" inputmode="numeric" placeholder="0" id="r-${i}" oninput="updRM(${i})"></div>
+          <div class="input-group"><label>Sets</label><input type="number" inputmode="numeric" placeholder="1" id="s-${i}" value="1"></div>
+        </div>
+        <div class="rm-row">
+          <span class="rm-label">Est. 1RM</span>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="pr-badge" id="pr-${i}">✦ New PR!</span>
+            <span class="rm-val" id="rm-${i}">—</span>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+  showScreen('s-train');
+}
+function toggleEx(i){
+  const b=document.getElementById('exb-'+i);const c=document.getElementById('chev-'+i);
+  b.classList.toggle('open');c.style.transform=b.classList.contains('open')?'rotate(180deg)':'rotate(0deg)';
+}
+function updRM(i){
+  const w=parseFloat(document.getElementById('w-'+i)?.value)||0;
+  const r=parseInt(document.getElementById('r-'+i)?.value)||0;
+  const rm=calcRM(w,r);
+  const el=document.getElementById('rm-'+i);if(el)el.textContent=rm?rm+'kg':'—';
+  const prEl=document.getElementById('pr-'+i);
+  const name=EX[curCat][i].n;const pr=getPR(name);const cur=w*r;
+  if(prEl){if(cur>0&&pr>0&&cur>pr)prEl.classList.add('show');else prEl.classList.remove('show');}
+}
+function saveWorkout(){
+  const logs=loadLogs();const key=tkey();const exercises=[];
+  EX[curCat].forEach((ex,i)=>{
+    const w=parseFloat(document.getElementById('w-'+i)?.value)||0;
+    const r=parseInt(document.getElementById('r-'+i)?.value)||0;
+    const s=parseInt(document.getElementById('s-'+i)?.value)||1;
+    if(w>0||r>0)exercises.push({name:ex.n,sets:[{w,r,sets:s}]});
+  });
+  if(!exercises.length){alert('Nothing to save yet!');return;}
+  if(!logs[key])logs[key]={};
+  logs[key]={cat:curCat,exercises:[...(logs[key].exercises||[]),...exercises]};
+  saveLogs(logs);renderCal();goHome();
+}
+function showDay(y,m,d){
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const k=dkey(y,m,d);const logs=loadLogs();const log=logs[k];
+  const el=document.getElementById('day-detail');const label=`${months[m]} ${d}, ${y}`;
+  if(!log||(log.exercises||[]).length===0){
+    el.innerHTML=`<div class="day-title">${label}</div><div class="rest-label">Rest day</div>`;
+  } else {
+    el.innerHTML=`<div class="day-title">${label}<span class="cat-pill ${(log.cat||'').toLowerCase()}-tag">${log.cat||''}</span></div>`+
+      log.exercises.map(ex=>{
+        const sets=(ex.sets||[]).map(s=>`${s.w}kg × ${s.r}rep × ${s.sets||1}set`).join(' / ');
+        const rm=calcRM(parseFloat((ex.sets||[{}])[0]?.w),parseInt((ex.sets||[{}])[0]?.r));
+        return `<div class="day-ex-item"><div class="day-ex-name">${ex.name}</div><div class="day-ex-sets">${sets}${rm?' · 1RM est. '+rm+'kg':''}</div></div>`;
+      }).join('');
+  }
+  showScreen('s-day');
+}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function goHome(){showScreen('s-home');renderCal();}
+curMonth=T.getMonth();curYear=T.getFullYear();
+renderCal();
+</script>
+</body>
+</html>
