@@ -22,8 +22,24 @@ body{background:var(--c6);font-family:var(--sans);-webkit-tap-highlight-color:tr
 .screen{display:none;flex:1;flex-direction:column}
 .screen.active{display:flex}
 
-.header{padding:22px 20px 18px;background:#fff;border-bottom:0.5px solid var(--c5)}
+.header{padding:22px 20px 18px;background:#fff;border-bottom:0.5px solid var(--c5);display:flex;align-items:center;justify-content:space-between}
 .header h1{font-family:var(--serif);font-size:28px;font-weight:400;font-style:italic;color:var(--c1)}
+.header-export{background:none;border:none;cursor:pointer;color:var(--ts);font-size:20px;padding:4px;display:flex;align-items:center}
+.header-export:hover{color:var(--c2)}
+.export-screen{padding:20px 16px;flex:1;background:var(--c6)}
+.export-title{font-family:var(--serif);font-size:22px;font-style:italic;color:var(--c1);margin-bottom:6px}
+.export-sub{font-size:12px;color:var(--ts);margin-bottom:20px}
+.export-card{background:#fff;border-radius:18px;border:0.5px solid var(--c5);padding:18px;margin-bottom:12px}
+.export-card-title{font-size:13px;font-weight:500;color:var(--td);margin-bottom:4px}
+.export-card-desc{font-size:11px;color:var(--ts);margin-bottom:14px;line-height:1.6}
+.export-btn{width:100%;padding:13px;background:var(--c1);color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;justify-content:center;gap:8px}
+.export-btn:hover{background:var(--c2)}
+.export-btn.secondary{background:none;border:0.5px solid var(--c3);color:var(--c2);margin-top:8px}
+.export-btn.secondary:hover{background:var(--c6)}
+.export-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px}
+.export-stat{background:#fff;border-radius:12px;border:0.5px solid var(--c5);padding:12px;text-align:center}
+.export-stat .val{font-size:22px;font-weight:500;color:var(--c1)}
+.export-stat .lbl{font-size:10px;color:var(--ts);margin-top:2px;text-transform:uppercase;letter-spacing:0.5px}
 
 .streak-bar{display:flex;gap:8px;padding:14px 16px;background:#fff;border-bottom:0.5px solid var(--c5)}
 .chip{flex:1;background:var(--c6);border-radius:12px;padding:10px;text-align:center;border:0.5px solid var(--c5)}
@@ -100,7 +116,10 @@ body{background:var(--c6);font-family:var(--sans);-webkit-tap-highlight-color:tr
 <body>
 <div class="app">
   <div id="s-home" class="screen active">
-    <div class="header"><h1>Workout Log</h1></div>
+    <div class="header">
+      <h1>Workout Log</h1>
+      <button class="header-export" onclick="goExport()" aria-label="Export data"><i class="ti ti-download"></i></button>
+    </div>
     <div class="streak-bar">
       <div class="chip"><div class="val" id="stat-month">0</div><div class="lbl">This month</div></div>
       <div class="chip"><div class="val" id="stat-total">0</div><div class="lbl">Total</div></div>
@@ -183,9 +202,26 @@ body{background:var(--c6);font-family:var(--sans);-webkit-tap-highlight-color:tr
     </div>
     <div class="day-detail" id="day-detail"></div>
   </div>
+  <div id="s-export" class="screen">
+    <div class="train-header">
+      <button class="back-btn" onclick="goHome()"><i class="ti ti-chevron-left"></i> Back</button>
+      <span class="screen-title">Export data</span>
+    </div>
+    <div class="export-screen">
+      <div class="export-stats" id="export-stats"></div>
+      <div class="export-card">
+        <div class="export-card-title">CSV export</div>
+        <div class="export-card-desc">Notionにインポートできる形式です。<br>Date / Category / Exercise / Weight / Reps / Sets / Est.1RM の列で出力されます。</div>
+        <button class="export-btn" onclick="exportCSV()"><i class="ti ti-file-spreadsheet" style="font-size:16px"></i>Download CSV</button>
+      </div>
+      <div class="export-card">
+        <div class="export-card-title">JSON backup</div>
+        <div class="export-card-desc">全データのバックアップです。このアプリに再インポートして復元できます。</div>
+        <button class="export-btn secondary" onclick="exportJSON()"><i class="ti ti-database" style="font-size:16px"></i>Download JSON</button>
+      </div>
+    </div>
+  </div>
 </div>
-
-<script>
 const MONTHLY_FEE=9000;
 const EX={
   Push:[{n:'Shoulder press'},{n:'Pectoral fly'},{n:'Chest press'},{n:'Side raise'},{n:'Front raise'}],
@@ -321,6 +357,46 @@ function showDay(y,m,d){
       }).join('');
   }
   showScreen('s-day');
+}
+function goExport(){
+  const logs=loadLogs();const keys=Object.keys(logs);
+  const ym=`${T.getFullYear()}-${String(T.getMonth()+1).padStart(2,'0')}`;
+  const monthCount=keys.filter(k=>k.startsWith(ym)).length;
+  const total=keys.length;
+  const exCount=keys.reduce((a,k)=>a+(logs[k].exercises||[]).length,0);
+  document.getElementById('export-stats').innerHTML=`
+    <div class="export-stat"><div class="val">${total}</div><div class="lbl">Total days</div></div>
+    <div class="export-stat"><div class="val">${monthCount}</div><div class="lbl">This month</div></div>
+    <div class="export-stat"><div class="val">${exCount}</div><div class="lbl">Total exercises</div></div>
+    <div class="export-stat"><div class="val">${keys.length?keys.sort()[0].slice(0,7):'—'}</div><div class="lbl">Since</div></div>`;
+  showScreen('s-export');
+}
+function exportCSV(){
+  const logs=loadLogs();
+  const rows=[['Date','Category','Exercise','Weight(kg)','Reps','Sets','Est.1RM(kg)']];
+  Object.keys(logs).sort().forEach(date=>{
+    const log=logs[date];
+    (log.exercises||[]).forEach(ex=>{
+      (ex.sets||[]).forEach(s=>{
+        const rm=calcRM(parseFloat(s.w),parseInt(s.r));
+        rows.push([date,log.cat||'',ex.name,s.w||'',s.r||'',s.sets||1,rm||'']);
+      });
+    });
+  });
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`workout-log-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+function exportJSON(){
+  const logs=loadLogs();
+  const blob=new Blob([JSON.stringify(logs,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`workout-log-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
 }
 function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
 function goHome(){showScreen('s-home');renderCal();}
